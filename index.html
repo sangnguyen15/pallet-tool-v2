@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Công cụ tính số pallet - Nafarma Co., Ltd</title>
+    <link rel="icon" type="image/png" href="https://nafarma.com/wp-content/uploads/2024/12/cropped-LOGO-TAGLINE-01-180x180.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        html { font-size: 95%; } 
+        body { background-color: #f0f4f8; font-family: 'Be Vietnam Pro', sans-serif; color: #334155; }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        
+        /* Toggle Switch (Đã ẩn khỏi giao diện nhưng giữ lại class dự phòng nếu cần sau này) */
+        .toggle-checkbox:checked { right: 0; border-color: #3B82F6; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #3B82F6; }
+        .toggle-checkbox { right: 0; z-index: 1; border-color: #e2e8f0; transition: all 0.3s; }
+        .toggle-label { background-color: #cbd5e1; transition: all 0.3s; }
+
+        /* Pallet Box - Nhỏ lại 5% */
+        .pallet-box { width: 76px; height: 90px; border: 3px solid #3b82f6; background: #eff6ff; border-radius: 6px 6px 0 0; position: relative; display: flex; align-items: flex-end; overflow: hidden; box-shadow: inset 0 2px 8px rgba(0,0,0,0.05); border-bottom: none;}
+        .pallet-fill { background: linear-gradient(to top, #2563eb, #60a5fa); width: 100%; transition: height 0.6s ease; opacity: 0.95; position: relative; }
+        .pallet-fill::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: rgba(255,255,255,0.3); }
+        .pallet-base { width: 86px; height: 12px; background: #8b5a2b; border-radius: 2px; position: relative;box-shadow: 0 4px 6px rgba(0,0,0,0.15); background-image: linear-gradient(90deg, #603813 0%, #8b5a2b 50%, #603813 100%); display: flex; justify-content: space-between; padding: 0 4px; border-bottom: 2px solid #4a290c;}
+        .pallet-base::before, .pallet-base::after, .pallet-base i { content: ''; width: 6px; height: 100%; background: #4a290c; }
+        
+        /* Tên sản phẩm giữa Icon */
+        .pallet-icon-text { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); z-index: 10; color: rgb(15, 15, 15); text-align: center; font-size: 10px; font-weight: 800; line-height: 1.2; text-shadow: 0px 1px 3px rgba(0,0,0,0.8); padding: 0 4px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; pointer-events: none;}
+
+        .circular-chart { display: block; margin: 0 auto; max-width: 110px; max-height: 110px; transform: rotate(-90deg); }
+        .circle-bg { fill: none; stroke: #f1f5f9; stroke-width: 4; }
+        .circle { fill: none; stroke: #10b981; stroke-width: 4; stroke-linecap: round; transition: stroke-dasharray 1s ease; }
+    </style>
+</head>
+<body class="p-2 md:p-6">
+
+<div class="max-w-[1400px] mx-auto bg-white rounded-3xl shadow-lg p-6 border border-gray-100">
+    <header class="flex justify-between items-center mb-6 pb-4 border-b border-gray-100">
+        <div class="flex items-center gap-6">
+            <div class="h-[55px] flex items-center justify-center">
+                <img src="https://nafarma.com/wp-content/uploads/2024/12/LOGO-TAGLINE-longer-ver-01.png" alt="Logo" class="h-full w-auto object-contain">
+            </div>
+            <div class="h-10 w-[1px] bg-slate-200 hidden sm:block"></div>
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight leading-none mb-1">Tối Ưu Hóa Pallet</h1>
+                <p class="text-[12px] text-slate-500 font-semibold uppercase tracking-wider">Công cụ tính toán pallets kho</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <div class="lg:col-span-7 flex flex-col gap-5">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 shadow-sm">
+                
+                <div class="flex justify-between items-center mb-4 border-b border-slate-200 pb-3">
+                    <h2 class="text-sm font-black text-slate-800 uppercase tracking-widest">Danh Sách Sản Phẩm</h2>
+                    <button onclick="clearAllData()" class="flex items-center gap-1.5 text-xs font-bold text-red-500 hover:text-red-700 hover:bg-red-50 py-1.5 px-3 rounded-lg transition-colors border border-red-100 bg-white">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        Xóa tất cả
+                    </button>
+                </div>
+
+                <div id="product-rows-container" class="flex flex-col gap-4 pb-2">
+                    </div>
+
+                <div class="text-[11px] text-red-500 font-bold italic hidden mt-2" id="max-item-warning">* Hệ thống hỗ trợ tối đa 5 sản phẩm/lần</div>
+
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm mt-3 mb-1">
+                    <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
+                        <h3 class="text-[11px] font-black text-slate-500 uppercase tracking-widest">Kho Pallet Thực Tế</h3>
+                        <span class="text-[9px] font-bold text-slate-400 italic">*Nhập số lượng pallet có sẵn</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2 justify-between">
+                        <div class="border rounded-[10px] py-2 px-1 flex-1 min-w-[65px] flex flex-col items-center justify-between gap-1.5 border-blue-200 bg-blue-50/50 shadow-sm">
+                            <span class="font-bold text-[12px] text-blue-900 tracking-tight">Pallet L</span>
+                            <input type="number" id="pool-Pallet L" class="w-[85%] text-center bg-white border border-blue-200 rounded text-sm font-black text-blue-700 py-0.5 focus:border-blue-500 outline-none" placeholder="0" value="0" min="0">
+                        </div>
+                        <div class="border rounded-[10px] py-2 px-1 flex-1 min-w-[65px] flex flex-col items-center justify-between gap-1.5 border-blue-200 bg-blue-50/50 shadow-sm">
+                            <span class="font-bold text-[12px] text-blue-900 tracking-tight">Pallet N</span>
+                            <input type="number" id="pool-Pallet N" class="w-[85%] text-center bg-white border border-blue-200 rounded text-sm font-black text-blue-700 py-0.5 focus:border-blue-500 outline-none" placeholder="0" value="0" min="0">
+                        </div>
+                        <div class="border rounded-[10px] py-2 px-1 flex-1 min-w-[65px] flex flex-col items-center justify-between gap-1.5 border-blue-200 bg-blue-50/50 shadow-sm">
+                            <span class="font-bold text-[12px] text-blue-900 tracking-tight">Pallet T1</span>
+                            <input type="number" id="pool-Pallet T1" class="w-[85%] text-center bg-white border border-blue-200 rounded text-sm font-black text-blue-700 py-0.5 focus:border-blue-500 outline-none" placeholder="0" value="0" min="0">
+                        </div>
+                        <div class="border rounded-[10px] py-2 px-1 flex-1 min-w-[65px] flex flex-col items-center justify-between gap-1.5 border-blue-200 bg-blue-50/50 shadow-sm">
+                            <span class="font-bold text-[12px] text-blue-900 tracking-tight">Pallet T2</span>
+                            <input type="number" id="pool-Pallet T2" class="w-[85%] text-center bg-white border border-blue-200 rounded text-sm font-black text-blue-700 py-0.5 focus:border-blue-500 outline-none" placeholder="0" value="0" min="0">
+                        </div>
+                        <div class="border rounded-[10px] py-2 px-1 flex-1 min-w-[65px] flex flex-col items-center justify-between gap-1.5 border-blue-200 bg-blue-50/50 shadow-sm">
+                            <span class="font-bold text-[12px] text-blue-900 tracking-tight">Pallet 1A</span>
+                            <input type="number" id="pool-Pallet 1A" class="w-[85%] text-center bg-white border border-blue-200 rounded text-sm font-black text-blue-700 py-0.5 focus:border-blue-500 outline-none" placeholder="0" value="0" min="0">
+                        </div>
+                    </div>
+                </div>
+                <button id="add-product-btn" onclick="addProductRow()" class="w-full bg-white hover:bg-blue-50 border-2 border-dashed border-blue-200 text-blue-600 font-bold py-3.5 rounded-xl transition-all shadow-sm flex justify-center items-center gap-2 mt-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Thêm sản phẩm
+                </button>
+
+                <button onclick="runOptimization()" class="w-full bg-[#0f52ba] hover:bg-blue-800 text-white font-black py-4 rounded-xl transition-all duration-300 uppercase tracking-widest text-sm shadow-md mt-4">
+                    Bắt Đầu Tính Toán
+                </button>
+
+            </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col gap-5">
+            <div class="flex bg-white p-4 rounded-2xl border border-slate-200 shadow-sm items-start"> 
+                <div class="w-[20%] text-center">
+                    <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Tổng Pallets</div>
+                    <div id="res-total-pallets" class="text-2xl font-black text-blue-600 leading-none">0</div>
+                </div>
+
+                <div class="w-[60%] border-x border-slate-100 px-4 flex flex-col">
+                    <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 text-center">Danh Sách Pallet</div>
+                    <div id="res-packing-list" class="text-[13px] font-bold text-slate-700 whitespace-pre-line leading-tight max-h-24 overflow-y-auto custom-scrollbar text-center">
+                        -
+                    </div>
+                </div>
+
+                <div class="w-[20%] text-center">
+                    <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Hiệu quả</div>
+                    <div id="res-efficiency-text" class="text-2xl font-black text-emerald-500 leading-none">0%</div>
+                </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex-grow min-h-[480px] flex flex-col relative">
+                <h3 class="font-bold text-slate-800 uppercase tracking-wide text-xs mb-4">Sơ Đồ Lên Pallet Thực Tế</h3>
+
+                <div id="dock-view" class="flex flex-wrap gap-x-5 gap-y-8 justify-start content-start overflow-y-auto custom-scrollbar flex-grow pb-24">
+                    <div class="w-full h-full flex flex-col items-center justify-center text-slate-300 py-10">
+                        <svg class="h-16 w-16 mb-2 opacity-30" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                        <p class="text-sm font-semibold">Chưa có dữ liệu tính toán</p>
+                    </div>
+                </div>
+
+                <div class="absolute bottom-4 right-4 bg-white/95 backdrop-blur p-4 rounded-2xl shadow-xl border border-slate-100 flex flex-col items-center scale-[0.85] origin-bottom-right z-20">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Tỷ Lệ Lấp Đầy</div>
+                    <div class="relative flex items-center justify-center w-20 h-20">
+                        <svg viewBox="0 0 36 36" class="circular-chart absolute inset-0 w-full h-full">
+                            <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <path id="efficiency-circle" class="circle" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" stroke-dasharray="0, 100" />
+                        </svg>
+                        <span id="res-eff-badge" class="absolute text-lg font-black text-slate-800">0%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // --- CƠ SỞ DỮ LIỆU ĐẦY ĐỦ 47 SẢN PHẨM ---
+    const DATABASE = [
+        { id: 'SP1', name: "Bamifen", boxesPerCarton: 680, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP2', name: "Calcium", boxesPerCarton: 225, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP3', name: "CandeKern 8", boxesPerCarton: 72, caps: { 'Pallet L': 182, 'Pallet N': 92, 'Pallet T1': 91, 'Pallet T2': 91, 'Pallet 1A': 182 } },
+        { id: 'SP4', name: "Codalgin Forte", boxesPerCarton: 192, caps: { 'Pallet L': 54, 'Pallet N': 27, 'Pallet T1': 35, 'Pallet T2': 35, 'Pallet 1A': 54 } },
+        { id: 'SP5', name: "Colchicina", boxesPerCarton: 100, caps: { 'Pallet L': 100, 'Pallet N': 48, 'Pallet T1': 45, 'Pallet T2': 60, 'Pallet 1A': 100 } },
+        { id: 'SP6', name: "DogmaKern", boxesPerCarton: 192, caps: { 'Pallet L': 84, 'Pallet N': 25, 'Pallet T1': 50, 'Pallet T2': 34, 'Pallet 1A': 80 } },
+        { id: 'SP7', name: "Folihem", boxesPerCarton: 175, caps: { 'Pallet L': 55, 'Pallet N': 25, 'Pallet 1A': 55 } },
+        { id: 'SP8', name: "Lovarem", boxesPerCarton: 760, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP9', name: "Oprymea0.26", boxesPerCarton: 120, caps: { 'Pallet L': 50, 'Pallet N': 25, 'Pallet 1A': 40 } },
+        { id: 'SP10', name: "Oprymea0.52", boxesPerCarton: 120, caps: { 'Pallet L': 50, 'Pallet N': 25, 'Pallet 1A': 40 } },
+        { id: 'SP11', name: "Remebentin 100", boxesPerCarton: 320, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP12', name: "Sadapron 100", boxesPerCarton: 440, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP13', name: "Venokern", boxesPerCarton: 72, caps: { 'Pallet L': 120, 'Pallet N': 60, 'Pallet 1A': 120 } },
+        { id: 'SP14', name: "Auricularum", boxesPerCarton: 196, caps: { 'Pallet L': 31, 'Pallet N': 10, 'Pallet 1A': 25 } },
+        { id: 'SP15', name: "CandeKern 16 (2 vỉ x 14 viên)", boxesPerCarton: 72, caps: { 'Pallet L': 182, 'Pallet N': 92, 'Pallet T1': 91, 'Pallet T2': 91, 'Pallet 1A': 182 } },
+        { id: 'SP16', name: "Domreme", boxesPerCarton: 400, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP17', name: "Famopsin", boxesPerCarton: 360, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP18', name: "KernHistine 16", boxesPerCarton: 56, caps: { 'Pallet L': 182, 'Pallet N': 92, 'Pallet T1': 91, 'Pallet T2': 91, 'Pallet 1A': 182 } },
+        { id: 'SP19', name: "KernHistine 8", boxesPerCarton: 56, caps: { 'Pallet L': 182, 'Pallet N': 92, 'Pallet T1': 91, 'Pallet T2': 91, 'Pallet 1A': 182 } },
+        { id: 'SP20', name: "Klevaflu", boxesPerCarton: 48, caps: { 'Pallet L': 55, 'Pallet N': 25, 'Pallet 1A': 55 } },
+        { id: 'SP21', name: "Nazofix 0.05%", boxesPerCarton: 80, caps: { 'Pallet L': 60, 'Pallet N': 30, 'Pallet 1A': 60 } },
+        { id: 'SP22', name: "Propain", boxesPerCarton: 140, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP23', name: "Propain Syrup (Hộp 01 chai)", boxesPerCarton: 64, caps: { 'Pallet L': 32, 'Pallet N': 15, 'Pallet 1A': 32 } },
+        { id: 'SP24', name: "Remeclar 250", boxesPerCarton: 500, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP25', name: "Remeclar 500", boxesPerCarton: 380, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP26', name: "Sadapron 300", boxesPerCarton: 460, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP27', name: "Calcium (Hộp 10 vỉ x 10 viên)", boxesPerCarton: 225, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP28', name: "Clomedin 100 (Hộp 5 vỉ x 10 viên)", boxesPerCarton: 465, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP29', name: "Clomedin 25 (Hộp 5 vỉ x 10 viên)", boxesPerCarton: 600, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP30', name: "Cypdicar (Hộp 03 vỉ x10 viên )", boxesPerCarton: 880, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP31', name: "Cyplosart 50 (Hộp 03 vỉ X 10 viên)", boxesPerCarton: 880, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP32', name: "Diclowal (Hộp 2 vỉ x 5 viên đặt)", boxesPerCarton: 255, caps: { 'Pallet L': 30, 'Pallet N': 10, 'Pallet 1A': 25 } },
+        { id: 'SP33', name: "Elpesom 50 µg/dose (Hộp 1 chai)", boxesPerCarton: 288, caps: { 'Pallet L': 32, 'Pallet N': 15, 'Pallet 1A': 32 } },
+        { id: 'SP34', name: "Famopsin (Hộp 10 vỉ x 10 viên)", boxesPerCarton: 360, caps: { 'Pallet L': 25, 'Pallet N': 15, 'Pallet T1': 10, 'Pallet T2': 12, 'Pallet 1A': 20 } },
+        { id: 'SP35', name: "Gorsyta (Hộp/08 vỉ X 07 viên)", boxesPerCarton: 64, caps: { 'Pallet L': 50, 'Pallet N': 25, 'Pallet 1A': 40 } },
+        { id: 'SP36', name: "Klevator", boxesPerCarton: 448, caps: { 'Pallet L': 31, 'Pallet N': 10, 'Pallet 1A': 25 } },
+        { id: 'SP37', name: "Nazofix 0.05% (Hộp 1 chai x 18g)", boxesPerCarton: 80, caps: { 'Pallet L': 60, 'Pallet N': 30, 'Pallet 1A': 60 } },
+        { id: 'SP38', name: "Olimestra10 (Hộp 2 vỉ x15 viên)", boxesPerCarton: 128, caps: { 'Pallet L': 50, 'Pallet N': 25, 'Pallet 1A': 40 } },
+        { id: 'SP39', name: "Olimestra20 (Hộp/2 vỉ X 15 viên)", boxesPerCarton: 128, caps: { 'Pallet L': 50, 'Pallet N': 25, 'Pallet 1A': 40 } },
+        { id: 'SP40', name: "Olimestra20 (Hộp/2 vỉ X 14 viên)", boxesPerCarton: 128, caps: { 'Pallet L': 50, 'Pallet N': 25, 'Pallet 1A': 40 } },
+        { id: 'SP41', name: "Oprymea 0.26 (Hộp 03 vỉ x 10 viên)", boxesPerCarton: 120, caps: { 'Pallet L': 50, 'Pallet N': 25, 'Pallet 1A': 40 } },
+        { id: 'SP42', name: "Oprymea 0.52 (Hộp 03 vỉ x 10 viên)", boxesPerCarton: 120, caps: { 'Pallet L': 50, 'Pallet N': 25, 'Pallet 1A': 40 } },
+        { id: 'SP43', name: "Terminus (Hộp 1 chai x 30ml)", boxesPerCarton: 100, caps: { 'Pallet L': 40, 'Pallet N': 20, 'Pallet 1A': 40 } },
+        { id: 'SP44', name: "Torendo Q1 (Hộp/03 vỉ X 10 viên)", boxesPerCarton: 160, caps: { 'Pallet L': 50, 'Pallet N': 25, 'Pallet 1A': 40 } },
+        { id: 'SP45', name: "Torendo Q2 (Hộp 03 vỉ X 10 viên)", boxesPerCarton: 120, caps: { 'Pallet L': 50, 'Pallet N': 25, 'Pallet 1A': 40 } },
+        { id: 'SP46', name: "Yradan 10 (Hộp 03 vỉ x 10 viên)", boxesPerCarton: 120, caps: { 'Pallet L': 50, 'Pallet N': 25, 'Pallet 1A': 40 } },
+        { id: 'SP47', name: "Yradan 5 (Hộp 03 vỉ X 10 viên)", boxesPerCarton: 160, caps: { 'Pallet L': 50, 'Pallet N': 25, 'Pallet 1A': 40 } }
+    ];
+
+    const PL_TYPES = [
+        { id: 'Pallet L', code: 'Pallet L' },
+        { id: 'Pallet N', code: 'Pallet N' },
+        { id: 'Pallet T1', code: 'Pallet T1' },
+        { id: 'Pallet T2', code: 'Pallet T2' },
+        { id: 'Pallet 1A', code: 'Pallet 1A' }
+    ];
+
+    let activeRows = [];
+    let rowCounter = 0;
+    const MAX_ROWS = 5;
+
+    // Khởi tạo
+    function init() {
+        addProductRow(); 
+        document.addEventListener('click', (e) => {
+            activeRows.forEach(id => {
+                const wrap = document.getElementById(`search-wrap-${id}`);
+                if (wrap && !wrap.contains(e.target)) hideDropdown(id);
+            });
+        });
+    }
+
+    // --- QUẢN LÝ DÒNG NHẬP LIỆU ---
+    function addProductRow() {
+        if (activeRows.length >= MAX_ROWS) return;
+        
+        rowCounter++;
+        const id = rowCounter;
+        activeRows.push(id);
+        const index = activeRows.length;
+        const zIndex = 50 - index;
+
+        const rowHTML = `
+            <div id="row-${id}" class="bg-white border border-slate-200 rounded-xl p-4 relative transition-all" style="z-index: ${zIndex}">
+                <div class="flex justify-between items-center mb-3">
+    <span class="row-label text-[11px] font-black text-blue-700 bg-blue-100 px-2.5 py-1 rounded uppercase tracking-wider">Sản phẩm #${index}</span>
+    
+    <div class="flex items-center gap-1.5">
+        <button onclick="moveRowUp(${id})" class="p-1.5 bg-white hover:bg-blue-50 text-slate-500 hover:text-blue-600 rounded-lg border border-slate-200 transition-all shadow-sm" title="Di chuyển lên">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 15l7-7 7 7"></path>
+            </svg>
+        </button>
+
+        <button onclick="moveRowDown(${id})" class="p-1.5 bg-white hover:bg-blue-50 text-slate-500 hover:text-blue-600 rounded-lg border border-slate-200 transition-all shadow-sm" title="Di chuyển xuống">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"></path>
+            </svg>
+        </button>
+
+        <button onclick="removeRow(${id})" class="p-1.5 bg-red-50 hover:bg-red-100 text-red-500 rounded-lg border border-red-100 transition-all shadow-sm" title="Xóa">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+            </svg>
+        </button>
+    </div>
+</div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div class="md:col-span-6 relative" id="search-wrap-${id}">
+                        <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">Tên thuốc</label>
+                        <input type="text" id="search-${id}" placeholder="Gõ để tìm..." class="w-full bg-slate-50 px-3 py-2 text-sm rounded-lg border border-slate-200 focus:border-blue-500 focus:bg-white outline-none font-bold text-slate-700 transition-all" autocomplete="off" onfocus="showDropdown(${id}); filterProducts(${id})" oninput="filterProducts(${id})">
+                        <input type="hidden" id="select-${id}">
+                        <ul id="dropdown-${id}" class="absolute w-full bg-white border border-slate-200 rounded-lg shadow-xl mt-1 max-h-48 overflow-y-auto hidden custom-scrollbar divide-y divide-slate-50"></ul>
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">Số hộp</label>
+                        <input type="number" id="boxes-${id}" oninput="calcCartons(${id})" onkeypress="if(event.key==='Enter') runOptimization()" placeholder="VD: 1000" class="w-full bg-slate-50 px-3 py-2 text-sm rounded-lg border border-slate-200 focus:border-blue-500 focus:bg-white outline-none font-black text-blue-700 transition-all">
+                        <div id="breakdown-${id}" class="mt-1 text-[10.5px] font-semibold text-blue-600 leading-tight break-words whitespace-normal min-h-[16px]"></div>
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">Số thùng</label>
+                        <input type="number" id="cartons-${id}" oninput="clearBoxes(${id})" onkeypress="if(event.key==='Enter') runOptimization()" placeholder="0" class="w-full bg-slate-50 px-3 py-2 text-sm rounded-lg border border-slate-200 focus:border-blue-500 focus:bg-white outline-none font-black text-slate-800 transition-all">
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-3 border-t border-slate-100">
+                    <h5 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">Cấu hình Pallet Hỗ Trợ</h5>
+                    <div id="config-${id}" class="flex flex-wrap gap-2">
+                        <span class="text-xs text-slate-400 italic">Chọn sản phẩm để hiển thị cấu hình...</span>
+                    </div>
+                </div>
+                
+                <div id="status-${id}" class="mt-3 text-[11px] font-bold hidden px-3 py-2.5 rounded border"></div>
+            </div>
+        `;
+        
+        document.getElementById('product-rows-container').insertAdjacentHTML('beforeend', rowHTML);
+        updateUIState();
+    }
+
+    function removeRow(id) {
+        if (activeRows.length === 1) return; // Không cho xóa nếu chỉ còn 1
+        document.getElementById(`row-${id}`).remove();
+        activeRows = activeRows.filter(rId => rId !== id);
+        updateRowLabels();
+        updateUIState();
+        runOptimization();
+    }
+
+    // --- TÍNH NĂNG DI CHUYỂN ƯU TIÊN (MỚI) ---
+    function moveRowUp(id) {
+        const index = activeRows.indexOf(id);
+        if (index > 0) {
+            [activeRows[index - 1], activeRows[index]] = [activeRows[index], activeRows[index - 1]];
+            const container = document.getElementById('product-rows-container');
+            activeRows.forEach(rId => container.appendChild(document.getElementById(`row-${rId}`)));
+            updateRowLabels();
+            runOptimization(); // Tự tính lại khi đổi ưu tiên
+        }
+    }
+
+    function moveRowDown(id) {
+        const index = activeRows.indexOf(id);
+        if (index < activeRows.length - 1) {
+            [activeRows[index], activeRows[index + 1]] = [activeRows[index + 1], activeRows[index]];
+            const container = document.getElementById('product-rows-container');
+            activeRows.forEach(rId => container.appendChild(document.getElementById(`row-${rId}`)));
+            updateRowLabels();
+            runOptimization();
+        }
+    }
+
+    function updateRowLabels() {
+        activeRows.forEach((rId, index) => {
+            const label = document.querySelector(`#row-${rId} .row-label`);
+            if(label) label.innerText = `Sản phẩm #${index + 1}`;
+            const row = document.getElementById(`row-${rId}`);
+            if(row) row.style.zIndex = 50 - index;
+        });
+    }
+
+    function clearAllData() {
+        if (confirm("Xóa toàn bộ dữ liệu đang nhập?")) {
+            document.getElementById('product-rows-container').innerHTML = '';
+            activeRows = [];
+            rowCounter = 0;
+            addProductRow();
+            document.getElementById('dock-view').innerHTML = `
+                <div class="w-full h-full flex flex-col items-center justify-center text-slate-300 py-10">
+                    <svg class="h-16 w-16 mb-2 opacity-30" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                    <p class="text-sm font-semibold">Chưa có dữ liệu tính toán</p>
+                </div>`;
+            document.getElementById('res-total-pallets').innerText = "0";
+            document.getElementById('res-efficiency-text').innerText = "0%";
+            document.getElementById('res-eff-badge').innerText = "0%";
+            document.getElementById('efficiency-circle').setAttribute('stroke-dasharray', `0, 100`);
+            document.getElementById('res-packing-list').innerText = "-";
+        }
+    }
+
+    function updateUIState() {
+        const btnAdd = document.getElementById('add-product-btn');
+        const warn = document.getElementById('max-item-warning');
+        if (activeRows.length >= MAX_ROWS) {
+            btnAdd.style.display = 'none';
+            warn.classList.remove('hidden');
+        } else {
+            btnAdd.style.display = 'flex';
+            warn.classList.add('hidden');
+        }
+    }
+
+    // --- AUTOCOMPLETE & TÍNH TOÁN DỮ LIỆU TỪNG DÒNG ---
+    function filterProducts(id) {
+        const kw = document.getElementById(`search-${id}`).value.toLowerCase();
+        const filtered = DATABASE.filter(p => p.name.toLowerCase().includes(kw));
+        const ul = document.getElementById(`dropdown-${id}`);
+        ul.innerHTML = '';
+        
+        if(!filtered.length) {
+            ul.innerHTML = '<li class="p-3 text-xs text-slate-400 italic text-center">Không tìm thấy</li>';
+        } else {
+            filtered.forEach(p => {
+                const safeName = p.name.replace(/'/g, "\\'");
+                ul.innerHTML += `
+                    <li onclick="selectProduct(${id}, '${p.id}', '${safeName}')" class="p-2.5 hover:bg-blue-50 cursor-pointer text-xs font-bold text-slate-700">
+                        ${p.name} <span class="text-[10px] text-slate-400 font-normal block mt-0.5">QC: ${p.boxesPerCarton} hộp/thùng</span>
+                    </li>`;
+            });
+        }
+        showDropdown(id);
+    }
+
+    function showDropdown(id) { 
+        activeRows.forEach(r => { if(r!==id) hideDropdown(r); });
+        document.getElementById(`dropdown-${id}`).classList.remove('hidden'); 
+    }
+    function hideDropdown(id) { document.getElementById(`dropdown-${id}`).classList.add('hidden'); }
+
+    function selectProduct(id, prodId, prodName) {
+        document.getElementById(`select-${id}`).value = prodId;
+        document.getElementById(`search-${id}`).value = prodName;
+        hideDropdown(id);
+        renderConfigs(id, prodId);
+        calcCartons(id);
+        
+        // Reset bảng trạng thái khi đổi sản phẩm
+        const statusDiv = document.getElementById(`status-${id}`);
+        statusDiv.className = "mt-3 text-[11px] font-bold hidden px-3 py-2.5 rounded border";
+        statusDiv.innerHTML = "";
+    }
+
+    // Render Cấu hình Pallet (Đã bỏ nút bật tắt, thêm Tooltip nổi bật Không Hỗ Trợ)
+    function renderConfigs(id, prodId) {
+        const container = document.getElementById(`config-${id}`);
+        const product = DATABASE.find(p => p.id === prodId);
+        if (!product) return;
+
+        let html = '';
+        PL_TYPES.forEach(pl => {
+            const cap = product.caps[pl.id];
+            const hasData = cap && cap > 0;
+
+            if (hasData) {
+                html += `
+                <div class="border rounded-[10px] py-2 px-1 w-[100px] flex flex-col items-center justify-between gap-1.5 border-blue-400 bg-blue-50 shadow-sm">
+                    <span class="font-bold text-[12px] text-blue-900 tracking-tight">${pl.id}</span>
+                    <span class="text-[10px] font-bold text-slate-600">Sức chứa: <span class="text-blue-700">${cap}</span></span>
+                </div>`;
+            } else {
+                html += `
+                <div class="border rounded-[10px] py-2 px-1 w-[100px] flex flex-col items-center justify-between gap-1.5 border-slate-200 bg-slate-50 opacity-60 relative group cursor-not-allowed">
+                    <span class="font-bold text-[12px] text-slate-400 tracking-tight">${pl.id}</span>
+                    <span class="text-[10px] font-bold text-slate-400 line-through">Sức chứa: -</span>
+                    
+                    <div class="absolute bottom-[110%] left-1/2 -translate-x-1/2 hidden group-hover:block bg-red-500 text-white text-[10px] font-bold px-2.5 py-1 rounded shadow-lg whitespace-nowrap z-50 before:content-[''] before:absolute before:top-full before:left-1/2 before:-translate-x-1/2 before:border-4 before:border-transparent before:border-t-red-500">
+                        Không hỗ trợ
+                    </div>
+                </div>`;
+            }
+        });
+        container.innerHTML = html;
+    }
+
+    function calcCartons(id) {
+        const prodId = document.getElementById(`select-${id}`).value;
+        const boxesStr = document.getElementById(`boxes-${id}`).value;
+        const cartonInp = document.getElementById(`cartons-${id}`);
+        const breakDiv = document.getElementById(`breakdown-${id}`);
+        
+        if (!prodId || !boxesStr) { cartonInp.value = ""; breakDiv.innerHTML = ""; return; }
+        
+        const product = DATABASE.find(p => p.id === prodId);
+        const boxes = parseInt(boxesStr);
+        if (boxes <= 0) return;
+
+        const full = Math.floor(boxes / product.boxesPerCarton);
+        const rem = boxes % product.boxesPerCarton;
+        
+        cartonInp.value = full + (rem > 0 ? 1 : 0);
+        
+        if(rem === 0) {
+            breakDiv.innerHTML = `= ${full} thùng chẵn`;
+        } else {
+            breakDiv.innerHTML = `= ${full} thùng + 1 thùng lẻ (<span class="font-black text-red-500">${rem} hộp</span>)`;
+        }
+    }
+
+    function clearBoxes(id) {
+        document.getElementById(`boxes-${id}`).value = "";
+        document.getElementById(`breakdown-${id}`).innerHTML = "";
+    }
+
+    // --- THUẬT TOÁN LOGIC (TỐI ƯU CÓ TỒN KHO) ---
+    function runOptimization() {
+        let hasError = false;
+        let validRowsCount = 0;
+
+        // Quét lỗi cơ bản
+        for (let i = 0; i < activeRows.length; i++) {
+            const id = activeRows[i];
+            const prodId = document.getElementById(`select-${id}`).value;
+            const cartonsStr = document.getElementById(`cartons-${id}`).value;
+            
+            if (!prodId && !cartonsStr) continue;
+            if (!prodId) { alert(`Sản phẩm #${i+1}: Vui lòng chọn Tên thuốc!`); hasError = true; break; }
+            const cartons = parseInt(cartonsStr);
+            if (!cartons || cartons <= 0) { alert(`Sản phẩm #${i+1}: Vui lòng nhập số lượng hợp lệ!`); hasError = true; break; }
+            validRowsCount++;
+        }
+        if (hasError) return;
+        if (validRowsCount === 0) { alert("Vui lòng nhập liệu ít nhất 1 sản phẩm để tính toán!"); return; }
+
+        // BƯỚC 1: Đọc Kho Pallet Thực Tế ("Bể Chứa")
+        let globalPool = {};
+        PL_TYPES.forEach(pl => {
+            globalPool[pl.id] = parseInt(document.getElementById(`pool-${pl.id}`).value) || 0;
+        });
+
+        // Trackers tổng
+        let totalGlobalCartons = 0;
+        let totalGlobalCapacity = 0;
+        let totalGlobalPallets = 0;
+        let finalDockHtml = "";
+        let finalPackingList = {};
+        let palletIdx = 1;
+
+        // BƯỚC 2: Tính toán duyệt từng dòng từ trên xuống dưới (Thứ tự ưu tiên)
+        activeRows.forEach(id => {
+            const statusDiv = document.getElementById(`status-${id}`);
+            statusDiv.className = "mt-3 text-[11px] font-bold hidden px-3 py-2.5 rounded border"; // Reset
+            statusDiv.innerHTML = "";
+
+            const prodId = document.getElementById(`select-${id}`).value;
+            const cartons = parseInt(document.getElementById(`cartons-${id}`).value);
+            if (!prodId || !cartons) return;
+
+            const product = DATABASE.find(p => p.id === prodId);
+            totalGlobalCartons += cartons;
+
+            // Lấy pallet MÀ SẢN PHẨM HỖ TRỢ, Sắp xếp lớn đến nhỏ
+            let supportedPallets = PL_TYPES.map(pl => {
+                return { id: pl.id, code: pl.code, cap: product.caps[pl.id] || 0 };
+            }).filter(p => p.cap > 0).sort((a, b) => b.cap - a.cap);
+
+            if (supportedPallets.length === 0) {
+                statusDiv.innerHTML = "Lỗi dữ liệu: Sản phẩm này chưa được cấu hình hỗ trợ bất kỳ Pallet nào!";
+                statusDiv.classList.add("bg-red-50", "border-red-200", "text-red-600", "block");
+                return;
+            }
+
+            let remaining = cartons;
+            let usedPalletsForThis = {};
+            let isIdeal = true;
+            let outOfStockError = false;
+            const idealPalletId = supportedPallets[0].id; // Pallet to nhất là cấu hình lý tưởng
+
+            // Vòng lặp cấp phát Pallet
+            while (remaining > 0) {
+                // Chỉ xét các pallet (mà thuốc hỗ trợ) CÒN HÀNG trong kho thực tế
+                let availablePallets = supportedPallets.filter(p => globalPool[p.id] > 0);
+                
+                if (availablePallets.length === 0) {
+                    outOfStockError = true;
+                    break; // Bể chứa đã hết sạch loại pallet mà thuốc này chịu
+                }
+
+                let selectedPallet = null;
+
+                // Thuật toán: Cố gắng tìm loại nhỏ nhất có thể chứa GỌN số dư (để không lãng phí cái to)
+                for (let i = availablePallets.length - 1; i >= 0; i--) {
+                    if (availablePallets[i].cap >= remaining) {
+                        selectedPallet = availablePallets[i];
+                        break;
+                    }
+                }
+
+                // Nếu số dư quá lớn (không pallet nào chứa trọn được), phải vác cái TO NHẤT còn trong kho ra dùng
+                if (!selectedPallet) {
+                    selectedPallet = availablePallets[0];
+                }
+
+                // Kiểm tra xem hệ thống có đang phải lấy phương án thay thế do hết đồ lý tưởng không
+                if (selectedPallet.id !== idealPalletId && remaining >= selectedPallet.cap) {
+                    isIdeal = false; // Bị đánh dấu là chạy fallback
+                }
+
+                // Chốt pallet: Trừ tồn kho, cập nhật số dư
+                globalPool[selectedPallet.id]--;
+                
+                const fillAmount = Math.min(remaining, selectedPallet.cap);
+                remaining -= selectedPallet.cap;
+
+                // Trackers
+                const key = `${selectedPallet.code} (${product.name})`;
+                finalPackingList[key] = (finalPackingList[key] || 0) + 1;
+                usedPalletsForThis[selectedPallet.id] = (usedPalletsForThis[selectedPallet.id] || 0) + 1;
+                
+                // Vẽ Render
+                finalDockHtml += renderPalletBox(selectedPallet.code, product.name, fillAmount, selectedPallet.cap, palletIdx++);
+                totalGlobalCapacity += selectedPallet.cap;
+                totalGlobalPallets++;
+            }
+
+            // Ghi nhận trạng thái lên giao diện dòng đó
+            statusDiv.classList.remove("hidden");
+            if (outOfStockError) {
+                statusDiv.classList.add("bg-red-50", "border-red-200", "text-red-600", "block");
+                statusDiv.innerHTML = `⚠️ Lỗi: Kho đã hết sạch các loại Pallet hỗ trợ cho thuốc này. Còn dư <span class="font-black">${remaining} thùng</span> chưa xếp!`;
+            } else if (!isIdeal) {
+                statusDiv.classList.add("bg-orange-50", "border-orange-200", "text-orange-700", "block");
+                let parts = []; for(let k in usedPalletsForThis) parts.push(`${usedPalletsForThis[k]}x ${k}`);
+                statusDiv.innerHTML = `⚠️ Xếp xong (Phương án thay thế do thiếu pallet lý tưởng): <span class="font-black">${parts.join(", ")}</span>`;
+            } else {
+                statusDiv.classList.add("bg-emerald-50", "border-emerald-200", "text-emerald-700", "block");
+                let parts = []; for(let k in usedPalletsForThis) parts.push(`${usedPalletsForThis[k]}x ${k}`);
+                statusDiv.innerHTML = `✅ Cấp phát thành công: <span class="font-black">${parts.join(", ")}</span>`;
+            }
+        });
+
+        // BƯỚC 3: Vẽ Kết quả Cuối Cùng ra Panel Phải
+        if (finalDockHtml === "") {
+            finalDockHtml = `
+            <div class="w-full h-full flex flex-col items-center justify-center text-slate-300 py-10">
+                <p class="text-sm font-semibold">Tất cả sản phẩm đều thiếu Pallet tương thích!</p>
+            </div>`;
+        }
+        document.getElementById('dock-view').innerHTML = finalDockHtml;
+        document.getElementById('res-total-pallets').innerText = totalGlobalPallets;
+        
+        const eff = totalGlobalCapacity > 0 ? Math.round((totalGlobalCartons / totalGlobalCapacity) * 100) : 0;
+        document.getElementById('res-efficiency-text').innerText = eff + "%";
+        document.getElementById('res-eff-badge').innerText = eff + "%";
+        document.getElementById('efficiency-circle').setAttribute('stroke-dasharray', `${eff}, 100`);
+
+        let packingArr = [];
+        for (const [key, count] of Object.entries(finalPackingList)) packingArr.push(`${count}x ${key}`);
+        document.getElementById('res-packing-list').innerText = packingArr.length > 0 ? packingArr.join("\n") : "-";
+    }
+
+    // Render Box Pallet
+    function renderPalletBox(code, prodName, fill, max, idx) {
+        const perc = (fill / max) * 100;
+        return `
+            <div class="flex flex-col items-center w-[86px]"> 
+                <div class="text-[10px] font-black text-slate-400 mb-1">#${String(idx).padStart(2, '0')}</div>
+                <div class="pallet-box">
+                    <div class="pallet-icon-text" title="${prodName}">${prodName}</div>
+                    <div class="pallet-fill" style="height: ${perc}%"></div>
+                </div>
+                <div class="pallet-base"><i></i><i></i><i></i></div>
+                <div class="mt-1.5 text-center w-full">
+                    <div class="text-[9px] font-black text-blue-800 bg-blue-50 border border-blue-200 rounded px-1 py-0.5 tracking-tighter uppercase mb-1 whitespace-nowrap">${code}</div>
+                    <div class="text-[11px] font-black text-slate-700">${fill}/${max}</div>
+                </div>
+            </div>`;
+    }
+
+    // Khởi chạy
+    init();
+</script>
+</body>
+</html>
